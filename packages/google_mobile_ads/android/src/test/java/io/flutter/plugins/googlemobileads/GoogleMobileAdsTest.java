@@ -344,7 +344,7 @@ public class GoogleMobileAdsTest {
             .setAdUnitId("testId")
             .setRequest(request)
             .setAdFactory(
-                new GoogleMobileAdsPlugin.NativeAdFactory() {
+                new NativeAdFactory() {
                   @Override
                   public NativeAdView createNativeAd(
                       NativeAd nativeAd, Map<String, Object> customOptions) {
@@ -373,7 +373,7 @@ public class GoogleMobileAdsTest {
             .setAdUnitId("testId")
             .setRequest(request)
             .setAdFactory(
-                new GoogleMobileAdsPlugin.NativeAdFactory() {
+                new NativeAdFactory() {
                   @Override
                   public NativeAdView createNativeAd(
                       NativeAd nativeAd, Map<String, Object> customOptions) {
@@ -609,12 +609,13 @@ public class GoogleMobileAdsTest {
     FlutterMobileAdsWrapper mockMobileAds = mock(FlutterMobileAdsWrapper.class);
     GoogleMobileAdsPlugin plugin =
         new GoogleMobileAdsPlugin(mockFlutterPluginBinding, testManagerSpy, mockMobileAds);
-    RequestConfiguration.Builder rcb = new RequestConfiguration.Builder();
-    rcb.setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_MA);
-    rcb.setTagForChildDirectedTreatment(RequestConfiguration.TAG_FOR_CHILD_DIRECTED_TREATMENT_TRUE);
-    rcb.setTagForUnderAgeOfConsent(RequestConfiguration.TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE);
+    FlutterRequestConfiguration.Builder rcb = new FlutterRequestConfiguration.Builder();
+    rcb.setMaxAdContentRating("MA");
+    rcb.setTagForChildDirectedTreatment(1);
+    rcb.setTagForUnderAgeOfConsent(1);
     rcb.setTestDeviceIds(new ArrayList<String>(Arrays.asList("id1", "id2")));
-    RequestConfiguration rc = rcb.build();
+    rcb.setAgeRestrictedTreatment(null);
+    FlutterRequestConfiguration rc = rcb.build();
     doReturn(rc).when(mockMobileAds).getRequestConfiguration();
 
     MethodCall methodCall = new MethodCall("MobileAds#getRequestConfiguration", null);
@@ -784,6 +785,13 @@ public class GoogleMobileAdsTest {
 
     verify(result).success(adSize.getHeight());
 
+    adSize = AdSize.getLargePortraitAnchoredAdaptiveBannerAdSize(context, 23);
+    methodCall = new MethodCall("AdSize#getLargeAnchoredAdaptiveBannerAdSize", arguments);
+    result = mock(Result.class);
+    plugin.onMethodCall(methodCall, result);
+
+    verify(result).success(adSize.getHeight());
+
     // Test for landscape Banner AdSize.
     arguments = new HashMap<>();
     arguments.put("orientation", "landscape");
@@ -796,12 +804,26 @@ public class GoogleMobileAdsTest {
 
     verify(result).success(adSize.getHeight());
 
+    adSize = AdSize.getLargeLandscapeAnchoredAdaptiveBannerAdSize(context, 23);
+    methodCall = new MethodCall("AdSize#getLargeAnchoredAdaptiveBannerAdSize", arguments);
+    result = mock(Result.class);
+    plugin.onMethodCall(methodCall, result);
+
+    verify(result).success(adSize.getHeight());
+
     // Test for current orientation (inferred) Banner AdSize.
     arguments = new HashMap<>();
     arguments.put("width", 23);
 
     adSize = AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, 23);
     methodCall = new MethodCall("AdSize#getAnchoredAdaptiveBannerAdSize", arguments);
+    result = mock(Result.class);
+    plugin.onMethodCall(methodCall, result);
+
+    verify(result).success(adSize.getHeight());
+
+    adSize = AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, 23);
+    methodCall = new MethodCall("AdSize#getLargeAnchoredAdaptiveBannerAdSize", arguments);
     result = mock(Result.class);
     plugin.onMethodCall(methodCall, result);
 

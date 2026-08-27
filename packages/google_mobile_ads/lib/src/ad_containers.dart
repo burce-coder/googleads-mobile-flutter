@@ -26,6 +26,8 @@ import 'ad_listeners.dart';
 import 'mediation_extras.dart';
 import 'nativetemplates/native_template_style.dart';
 
+part 'ad_preloader.dart';
+
 /// Error information about why an ad operation failed.
 class AdError {
   /// Creates an [AdError] with the given [code], [domain] and [message].
@@ -65,12 +67,13 @@ class AdError {
 class ResponseInfo {
   /// Constructs a [ResponseInfo] with the [responseId] and [mediationAdapterClassName].
   @protected
-  const ResponseInfo(
-      {this.responseId,
-      this.mediationAdapterClassName,
-      this.adapterResponses,
-      this.loadedAdapterResponseInfo,
-      required this.responseExtras});
+  const ResponseInfo({
+    this.responseId,
+    this.mediationAdapterClassName,
+    this.adapterResponses,
+    this.loadedAdapterResponseInfo,
+    required this.responseExtras,
+  });
 
   /// An identifier for the loaded ad.
   final String? responseId;
@@ -174,7 +177,7 @@ class LoadAdError extends AdError {
   /// Default constructor for [LoadAdError].
   @protected
   LoadAdError(int code, String domain, String message, this.responseInfo)
-      : super(code, domain, message);
+    : super(code, domain, message);
 
   /// The [ResponseInfo] for the error.
   final ResponseInfo? responseInfo;
@@ -192,16 +195,16 @@ class LoadAdError extends AdError {
 /// [AdRequest.Builder for Android](https://developers.google.com/android/reference/com/google/android/gms/ads/AdRequest.Builder).
 class AdRequest {
   /// Default constructor for [AdRequest].
-  const AdRequest(
-      {this.keywords,
-      this.contentUrl,
-      this.neighboringContentUrls,
-      this.nonPersonalizedAds,
-      this.httpTimeoutMillis,
-      @Deprecated('Use mediationExtras instead.')
-      this.mediationExtrasIdentifier,
-      this.extras,
-      this.mediationExtras});
+  const AdRequest({
+    this.keywords,
+    this.contentUrl,
+    this.neighboringContentUrls,
+    this.nonPersonalizedAds,
+    this.httpTimeoutMillis,
+    @Deprecated('Use mediationExtras instead.') this.mediationExtrasIdentifier,
+    this.extras,
+    this.mediationExtras,
+  });
 
   /// Words or phrases describing the current user activity.
   final List<String>? keywords;
@@ -256,15 +259,16 @@ class AdRequest {
 
   @override
   int get hashCode => Object.hash(
-      keywords,
-      contentUrl,
-      nonPersonalizedAds,
-      neighboringContentUrls,
-      httpTimeoutMillis,
-      //ignore: deprecated_member_use_from_same_package
-      mediationExtrasIdentifier,
-      extras,
-      mediationExtras);
+    keywords,
+    contentUrl,
+    nonPersonalizedAds,
+    neighboringContentUrls,
+    httpTimeoutMillis,
+    //ignore: deprecated_member_use_from_same_package
+    mediationExtrasIdentifier,
+    extras,
+    mediationExtras,
+  );
 }
 
 /// Targeting info per the Ad Manager API.
@@ -283,16 +287,16 @@ class AdManagerAdRequest extends AdRequest {
     Map<String, String>? extras,
     List<MediationExtras>? mediationExtras,
   }) : super(
-          keywords: keywords,
-          contentUrl: contentUrl,
-          neighboringContentUrls: neighboringContentUrls,
-          nonPersonalizedAds: nonPersonalizedAds,
-          httpTimeoutMillis: httpTimeoutMillis,
-          //ignore: deprecated_member_use_from_same_package
-          mediationExtrasIdentifier: mediationExtrasIdentifier,
-          extras: extras,
-          mediationExtras: mediationExtras,
-        );
+         keywords: keywords,
+         contentUrl: contentUrl,
+         neighboringContentUrls: neighboringContentUrls,
+         nonPersonalizedAds: nonPersonalizedAds,
+         httpTimeoutMillis: httpTimeoutMillis,
+         //ignore: deprecated_member_use_from_same_package
+         mediationExtrasIdentifier: mediationExtrasIdentifier,
+         extras: extras,
+         mediationExtras: mediationExtras,
+       );
 
   /// Key-value pairs used for custom targeting.
   final Map<String, String>? customTargeting;
@@ -391,8 +395,8 @@ class InlineAdaptiveSize extends AdSize {
   int? get orientationValue => orientation == null
       ? null
       : orientation == Orientation.portrait
-          ? 0
-          : 1;
+      ? 0
+      : 1;
 }
 
 /// [AdSize] represents the size of a banner ad.
@@ -403,10 +407,7 @@ class InlineAdaptiveSize extends AdSize {
 /// additional details.
 class AdSize {
   /// Constructs an [AdSize] with the given [width] and [height].
-  const AdSize({
-    required this.width,
-    required this.height,
-  });
+  const AdSize({required this.width, required this.height});
 
   /// The vertical span of an ad.
   final int height;
@@ -439,16 +440,39 @@ class AdSize {
   ///
   /// Returns `null` if a proper height could not be found for the device or
   /// window.
+  @Deprecated('Use getLargeAnchoredAdaptiveBannerAdSizeWithOrientation instead')
   static Future<AnchoredAdaptiveBannerAdSize?> getAnchoredAdaptiveBannerAdSize(
     Orientation orientation,
     int width,
   ) async {
     final num? height = await instanceManager.channel.invokeMethod<num?>(
       'AdSize#getAnchoredAdaptiveBannerAdSize',
-      <String, Object?>{
-        'orientation': orientation.name,
-        'width': width,
-      },
+      <String, Object?>{'orientation': orientation.name, 'width': width},
+    );
+
+    if (height == null) return null;
+    return AnchoredAdaptiveBannerAdSize(
+      orientation,
+      width: width,
+      height: height.truncate(),
+    );
+  }
+
+  /// Ad units that render screen-width banner ads on any screen size across different devices in either [Orientation].
+  ///
+  /// Width of the current device can be found using:
+  /// `MediaQuery.of(context).size.width.truncate()`.
+  ///
+  /// Returns `null` if a proper height could not be found for the device or
+  /// window.
+  static Future<AnchoredAdaptiveBannerAdSize?>
+  getLargeAnchoredAdaptiveBannerAdSizeWithOrientation(
+    Orientation orientation,
+    int width,
+  ) async {
+    final num? height = await instanceManager.channel.invokeMethod<num?>(
+      'AdSize#getLargeAnchoredAdaptiveBannerAdSize',
+      <String, Object?>{'orientation': orientation.name, 'width': width},
     );
 
     if (height == null) return null;
@@ -465,13 +489,33 @@ class AdSize {
   /// The height will never be larger than 15% of the device's current orientation height and never smaller than 50px.
   /// This function always returns the same height for any width / device combination.
   /// For more details, visit: https://developers.google.com/android/reference/com/google/android/gms/ads/AdSize#getCurrentOrientationAnchoredAdaptiveBannerAdSize(android.content.Context,%20int)
+  @Deprecated('Use getLargeAnchoredAdaptiveBannerAdSize instead')
   static Future<AnchoredAdaptiveBannerAdSize?>
-      getCurrentOrientationAnchoredAdaptiveBannerAdSize(int width) async {
+  getCurrentOrientationAnchoredAdaptiveBannerAdSize(int width) async {
     final num? height = await instanceManager.channel.invokeMethod<num?>(
       'AdSize#getAnchoredAdaptiveBannerAdSize',
-      <String, Object?>{
-        'width': width,
-      },
+      <String, Object?>{'width': width},
+    );
+
+    if (height == null) return null;
+    return AnchoredAdaptiveBannerAdSize(
+      null,
+      width: width,
+      height: height.truncate(),
+    );
+  }
+
+  /// Returns an AdSize with the given width and a Google-optimized height to create a banner ad.
+  ///
+  /// The size returned will have an aspect ratio similar to AdSize, suitable for anchoring near the top or bottom of your app.
+  /// The height will never be larger than 15% of the device's current orientation height and never smaller than 50px.
+  /// This function always returns the same height for any width / device combination.
+  /// For more details, visit: https://developers.google.com/android/reference/com/google/android/gms/ads/AdSize#getCurrentOrientationAnchoredAdaptiveBannerAdSize(android.content.Context,%20int)
+  static Future<AnchoredAdaptiveBannerAdSize?>
+  getLargeAnchoredAdaptiveBannerAdSize(int width) async {
+    final num? height = await instanceManager.channel.invokeMethod<num?>(
+      'AdSize#getLargeAnchoredAdaptiveBannerAdSize',
+      <String, Object?>{'width': width},
     );
 
     if (height == null) return null;
@@ -493,7 +537,8 @@ class AdSize {
   /// This ad size is most suitable for ads intended to be displayed inside
   /// scrollable content.
   static InlineAdaptiveSize getCurrentOrientationInlineAdaptiveBannerAdSize(
-      int width) {
+    int width,
+  ) {
     return InlineAdaptiveSize._(width: width);
   }
 
@@ -509,7 +554,9 @@ class AdSize {
   /// scrollable content.
   static InlineAdaptiveSize getLandscapeInlineAdaptiveBannerAdSize(int width) {
     return InlineAdaptiveSize._(
-        width: width, orientation: Orientation.landscape);
+      width: width,
+      orientation: Orientation.landscape,
+    );
   }
 
   /// Gets an AdSize in portrait orientation with the given width and 0 height.
@@ -524,7 +571,9 @@ class AdSize {
   /// scrollable content.
   static InlineAdaptiveSize getPortraitInlineAdaptiveBannerAdSize(int width) {
     return InlineAdaptiveSize._(
-        width: width, orientation: Orientation.portrait);
+      width: width,
+      orientation: Orientation.portrait,
+    );
   }
 
   /// Gets an AdSize with the given width and height that is always 0.
@@ -537,7 +586,9 @@ class AdSize {
   /// This ad size is most suitable for ads intended to be displayed inside
   /// scrollable content.
   static InlineAdaptiveSize getInlineAdaptiveBannerAdSize(
-      int width, int maxHeight) {
+    int width,
+    int maxHeight,
+  ) {
     return InlineAdaptiveSize._(width: width, maxHeight: maxHeight);
   }
 
@@ -605,7 +656,7 @@ abstract class Ad {
 abstract class AdWithView extends Ad {
   /// Default constructor, used by subclasses.
   AdWithView({required String adUnitId, required this.listener})
-      : super(adUnitId: adUnitId);
+    : super(adUnitId: adUnitId);
 
   /// The [AdWithViewListener] for the ad.
   final AdWithViewListener listener;
@@ -614,6 +665,20 @@ abstract class AdWithView extends Ad {
   ///
   /// Loading callbacks are sent to this [Ad]'s [listener].
   Future<void> load();
+}
+
+/// Mixin that exposes [isMounted] getter to check if an inline view ad
+/// is currently mounted in a widget.
+mixin AdWithViewMounted on AdWithView {
+  /// Returns true if the ad Id is already mounted in a WidgetAd managed
+  /// by the instanceManager.
+  bool get isMounted {
+    final int? id = instanceManager.adIdFor(this);
+    if (id != null) {
+      return instanceManager.isWidgetAdIdMounted(id);
+    }
+    return false;
+  }
 }
 
 /// An [Ad] that is overlaid on top of the UI.
@@ -693,18 +758,22 @@ class _AdWidgetState extends State<AdWidget> {
       throw FlutterError.fromParts(<DiagnosticsNode>[
         ErrorSummary('This AdWidget is already in the Widget tree'),
         ErrorHint(
-            'If you placed this AdWidget in a list, make sure you create a new instance '
-            'in the builder function with a unique ad object.'),
+          'If you placed this AdWidget in a list, make sure you create a new instance '
+          'in the builder function with a unique ad object.',
+        ),
         ErrorHint(
-            'Make sure you are not using the same ad object in more than one AdWidget.'),
+          'Make sure you are not using the same ad object in more than one AdWidget.',
+        ),
       ]);
     }
     if (_adLoadNotCalled) {
       throw FlutterError.fromParts(<DiagnosticsNode>[
         ErrorSummary(
-            'AdWidget requires Ad.load to be called before AdWidget is inserted into the tree'),
+          'AdWidget requires Ad.load to be called before AdWidget is inserted into the tree',
+        ),
         ErrorHint(
-            'Parameter ad is not loaded. Call Ad.load before AdWidget is inserted into the tree.'),
+          'Parameter ad is not loaded. Call Ad.load before AdWidget is inserted into the tree.',
+        ),
       ]);
     }
     if (defaultTargetPlatform == TargetPlatform.android) {
@@ -712,20 +781,21 @@ class _AdWidgetState extends State<AdWidget> {
         viewType: '${instanceManager.channel.name}/ad_widget',
         surfaceFactory:
             (BuildContext context, PlatformViewController controller) {
-          return AndroidViewSurface(
-            controller: controller as AndroidViewController,
-            gestureRecognizers: const <Factory<OneSequenceGestureRecognizer>>{},
-            hitTestBehavior: PlatformViewHitTestBehavior.opaque,
-          );
-        },
+              return AndroidViewSurface(
+                controller: controller as AndroidViewController,
+                gestureRecognizers:
+                    const <Factory<OneSequenceGestureRecognizer>>{},
+                hitTestBehavior: PlatformViewHitTestBehavior.opaque,
+              );
+            },
         onCreatePlatformView: (PlatformViewCreationParams params) {
           return PlatformViewsService.initSurfaceAndroidView(
-            id: params.id,
-            viewType: '${instanceManager.channel.name}/ad_widget',
-            layoutDirection: TextDirection.ltr,
-            creationParams: instanceManager.adIdFor(widget.ad),
-            creationParamsCodec: StandardMessageCodec(),
-          )
+              id: params.id,
+              viewType: '${instanceManager.channel.name}/ad_widget',
+              layoutDirection: TextDirection.ltr,
+              creationParams: instanceManager.adIdFor(widget.ad),
+              creationParamsCodec: StandardMessageCodec(),
+            )
             ..addOnPlatformViewCreatedListener(params.onPlatformViewCreated)
             ..create();
         },
@@ -746,7 +816,7 @@ class _AdWidgetState extends State<AdWidget> {
 class FluidAdWidget extends StatefulWidget {
   /// Constructs a [FluidAdWidget].
   const FluidAdWidget({Key? key, required this.ad, this.width})
-      : super(key: key);
+    : super(key: key);
 
   /// Ad to be displayed as a widget.
   final FluidAdManagerBannerAd ad;
@@ -792,18 +862,22 @@ class _FluidAdWidgetState extends State<FluidAdWidget> {
       throw FlutterError.fromParts(<DiagnosticsNode>[
         ErrorSummary('This AdWidget is already in the Widget tree'),
         ErrorHint(
-            'If you placed this AdWidget in a list, make sure you create a new instance '
-            'in the builder function with a unique ad object.'),
+          'If you placed this AdWidget in a list, make sure you create a new instance '
+          'in the builder function with a unique ad object.',
+        ),
         ErrorHint(
-            'Make sure you are not using the same ad object in more than one AdWidget.'),
+          'Make sure you are not using the same ad object in more than one AdWidget.',
+        ),
       ]);
     }
     if (_adLoadNotCalled) {
       throw FlutterError.fromParts(<DiagnosticsNode>[
         ErrorSummary(
-            'AdWidget requires Ad.load to be called before AdWidget is inserted into the tree'),
+          'AdWidget requires Ad.load to be called before AdWidget is inserted into the tree',
+        ),
         ErrorHint(
-            'Parameter ad is not loaded. Call Ad.load before AdWidget is inserted into the tree.'),
+          'Parameter ad is not loaded. Call Ad.load before AdWidget is inserted into the tree.',
+        ),
       ]);
     }
 
@@ -820,20 +894,21 @@ class _FluidAdWidgetState extends State<FluidAdWidget> {
         viewType: '${instanceManager.channel.name}/ad_widget',
         surfaceFactory:
             (BuildContext context, PlatformViewController controller) {
-          return AndroidViewSurface(
-            controller: controller as AndroidViewController,
-            gestureRecognizers: const <Factory<OneSequenceGestureRecognizer>>{},
-            hitTestBehavior: PlatformViewHitTestBehavior.opaque,
-          );
-        },
+              return AndroidViewSurface(
+                controller: controller as AndroidViewController,
+                gestureRecognizers:
+                    const <Factory<OneSequenceGestureRecognizer>>{},
+                hitTestBehavior: PlatformViewHitTestBehavior.opaque,
+              );
+            },
         onCreatePlatformView: (PlatformViewCreationParams params) {
           return PlatformViewsService.initSurfaceAndroidView(
-            id: params.id,
-            viewType: '${instanceManager.channel.name}/ad_widget',
-            layoutDirection: TextDirection.ltr,
-            creationParams: instanceManager.adIdFor(widget.ad),
-            creationParamsCodec: StandardMessageCodec(),
-          )
+              id: params.id,
+              viewType: '${instanceManager.channel.name}/ad_widget',
+              layoutDirection: TextDirection.ltr,
+              creationParams: instanceManager.adIdFor(widget.ad),
+              creationParamsCodec: StandardMessageCodec(),
+            )
             ..addOnPlatformViewCreatedListener(params.onPlatformViewCreated)
             ..create();
         },
@@ -861,7 +936,7 @@ class _FluidAdWidgetState extends State<FluidAdWidget> {
 /// This ad can either be overlaid on top of all flutter widgets as a static
 /// view or displayed as a typical Flutter widget. To display as a widget,
 /// instantiate an [AdWidget] with this as a parameter.
-class BannerAd extends AdWithView {
+class BannerAd extends AdWithView with AdWithViewMounted {
   /// Creates a [BannerAd].
   ///
   /// A valid [adUnitId], nonnull [listener], and nonnull request is required.
@@ -900,14 +975,9 @@ class BannerAd extends AdWithView {
     return await instanceManager.getAdSize(this);
   }
 
-  /// Returns true if the ad Id is already mounted in a WidgetAd managed
-  /// by the instanceManager.
-  bool get isMounted {
-    final int? id = instanceManager.adIdFor(this);
-    if (id != null) {
-      return instanceManager.isWidgetAdIdMounted(id);
-    }
-    return false;
+  /// Returns true if banner loaded is collapsible
+  Future<bool> get isCollapsible async {
+    return await instanceManager.isCollapsible(this);
   }
 }
 
@@ -927,11 +997,11 @@ class FluidAdManagerBannerAd extends AdManagerBannerAd {
     required AdManagerAdRequest request,
     this.onFluidAdHeightChangedListener,
   }) : super(
-          sizes: [FluidAdSize()],
-          adUnitId: adUnitId,
-          listener: listener,
-          request: request,
-        );
+         sizes: [FluidAdSize()],
+         adUnitId: adUnitId,
+         listener: listener,
+         request: request,
+       );
 
   /// Listener for when the height of the ad changes.
   OnFluidAdHeightChangedListener? onFluidAdHeightChangedListener;
@@ -946,7 +1016,7 @@ class FluidAdManagerBannerAd extends AdManagerBannerAd {
 ///
 /// This ad can either be overlaid on top of all flutter widgets by passing this
 /// to an [AdWidget] after calling [load].
-class AdManagerBannerAd extends AdWithView {
+class AdManagerBannerAd extends AdWithView with AdWithViewMounted {
   /// Default constructor for [AdManagerBannerAd].
   ///
   /// [sizes], [adUnitId], [listener], and [request] are all required values.
@@ -955,8 +1025,8 @@ class AdManagerBannerAd extends AdWithView {
     required String adUnitId,
     required this.listener,
     required this.request,
-  })  : assert(sizes.isNotEmpty),
-        super(adUnitId: adUnitId, listener: listener);
+  }) : assert(sizes.isNotEmpty),
+       super(adUnitId: adUnitId, listener: listener);
 
   /// Targeting information used to fetch an [Ad].
   final AdManagerAdRequest request;
@@ -1023,10 +1093,10 @@ class NativeAd extends AdWithView {
     this.nativeAdOptions,
     this.customOptions,
     this.nativeTemplateStyle,
-  })  : adManagerRequest = null,
-        assert(request != null),
-        assert(nativeTemplateStyle != null || factoryId != null),
-        super(adUnitId: adUnitId, listener: listener);
+  }) : adManagerRequest = null,
+       assert(request != null),
+       assert(nativeTemplateStyle != null || factoryId != null),
+       super(adUnitId: adUnitId, listener: listener);
 
   /// Creates a [NativeAd] with Ad Manager.
   ///
@@ -1042,10 +1112,10 @@ class NativeAd extends AdWithView {
     this.nativeAdOptions,
     this.customOptions,
     this.nativeTemplateStyle,
-  })  : request = null,
-        assert(adManagerRequest != null),
-        assert(nativeTemplateStyle != null || factoryId != null),
-        super(adUnitId: adUnitId, listener: listener);
+  }) : request = null,
+       assert(adManagerRequest != null),
+       assert(nativeTemplateStyle != null || factoryId != null),
+       super(adUnitId: adUnitId, listener: listener);
 
   /// An identifier for the factory that creates the Platform view.
   final String? factoryId;
@@ -1081,57 +1151,37 @@ class NativeAd extends AdWithView {
   }
 }
 
-/// A NativeAdEx.
+/// An abstract interface for fullscreen ads that support preloading (excluding [RewardedInterstitialAd]).
+abstract class PreloadableAd implements AdWithoutView {}
+
+/// A native ad whose UI can be configured after the ad finishes loading.
+///
+/// This API is supported on Android when the Legacy Google Mobile Ads SDK is
+/// in use. It is not supported when building with `USE_NEXT_GEN_SDK=true`.
 class NativeAdEx extends AdWithView {
   /// Creates a [NativeAdEx].
-  ///
-  /// A valid [adUnitId], nonnull [listener], nonnull [request], and either
-  /// [factoryId] or [nativeTemplateStyle] is required.
-  /// Use [nativeAdOptions] to customize the native ad request.
-  /// Use [customOptions] to pass data to your native ad factory.
   NativeAdEx({
     required String adUnitId,
-    //this.factoryId,
     required this.listener,
     required this.request,
     this.nativeAdOptions,
-    //this.customOptions,
-    //this.nativeTemplateStyle,
-  })  : adManagerRequest = null,
-        assert(request != null),
-        //assert(nativeTemplateStyle != null || factoryId != null),
-        super(adUnitId: adUnitId, listener: listener);
+  }) : adManagerRequest = null,
+       assert(request != null),
+       super(adUnitId: adUnitId, listener: listener);
 
-  /// Creates a [NativeAd] with Ad Manager.
-  ///
-  /// A valid [adUnitId], nonnull [listener], nonnull [adManagerRequest], and
-  /// either [factoryId] or [nativeTemplateStyle] is required.
-  /// Use [nativeAdOptions] to customize the native ad request.
-  /// Use [customOptions] to pass data to your native ad factory.
+  /// Creates a [NativeAdEx] with an Ad Manager request.
   NativeAdEx.fromAdManagerRequest({
     required String adUnitId,
-    //this.factoryId,
     required this.listener,
     required this.adManagerRequest,
     this.nativeAdOptions,
-    //this.customOptions,
-    //this.nativeTemplateStyle,
-  })  : request = null,
-        assert(adManagerRequest != null),
-        //assert(nativeTemplateStyle != null || factoryId != null),
-        super(adUnitId: adUnitId, listener: listener);
-
-  /// An identifier for the factory that creates the Platform view.
-  //String? factoryId;
+  }) : request = null,
+       assert(adManagerRequest != null),
+       super(adUnitId: adUnitId, listener: listener);
 
   /// A listener for receiving events in the ad lifecycle.
   @override
   final NativeAdListener listener;
-
-  /// Optional options used to create the [NativeAd].
-  ///
-  /// These options are passed to the platform's `NativeAdFactory`.
-  //Map<String, Object>? customOptions;
 
   /// Targeting information used to fetch an [Ad].
   final AdRequest? request;
@@ -1142,20 +1192,12 @@ class NativeAdEx extends AdWithView {
   /// Options to configure the native ad request.
   final NativeAdOptions? nativeAdOptions;
 
-  /// Optional [NativeTemplateStyle] for this ad.
-  ///
-  /// If this is non-null, the plugin will render a native ad template
-  /// with corresponding style. Otherwise any registered NativeAdFactory will be
-  /// used to render the native ad.
-  //NativeTemplateStyle? nativeTemplateStyle;
-
   @override
   Future<void> load() async {
     await instanceManager.loadNativeAdEx(this);
   }
 
-  //show NativeAdEx
-  /// Displays NativeAdEx.
+  /// Configures the native ad UI after a successful [load].
   Future<void> setNativeAdUI({
     String? factoryId,
     Map<String, Object>? customOptions,
@@ -1168,7 +1210,7 @@ class NativeAdEx extends AdWithView {
 }
 
 /// A full-screen interstitial ad for the Google Mobile Ads Plugin.
-class InterstitialAd extends AdWithoutView {
+class InterstitialAd extends AdWithoutView implements PreloadableAd {
   /// Creates an [InterstitialAd].
   ///
   /// A valid [adUnitId] from the AdMob dashboard, a nonnull [listener], and a
@@ -1195,7 +1237,10 @@ class InterstitialAd extends AdWithoutView {
     required InterstitialAdLoadCallback adLoadCallback,
   }) async {
     InterstitialAd ad = InterstitialAd._(
-        adUnitId: adUnitId, adLoadCallback: adLoadCallback, request: request);
+      adUnitId: adUnitId,
+      adLoadCallback: adLoadCallback,
+      request: request,
+    );
 
     await instanceManager.loadInterstitialAd(ad);
   }
@@ -1241,7 +1286,10 @@ class AdManagerInterstitialAd extends AdWithoutView {
     AppEventListener? appEventListener,
   }) async {
     AdManagerInterstitialAd ad = AdManagerInterstitialAd._(
-        adUnitId: adUnitId, adLoadCallback: adLoadCallback, request: request);
+      adUnitId: adUnitId,
+      adLoadCallback: adLoadCallback,
+      request: request,
+    );
 
     await instanceManager.loadAdManagerInterstitialAd(ad);
   }
@@ -1259,7 +1307,7 @@ class AdManagerInterstitialAd extends AdWithoutView {
 ///
 /// Because the video assets are so large, it's a good idea to start loading an
 /// ad well in advance of when it's likely to be needed.
-class RewardedAd extends AdWithoutView {
+class RewardedAd extends AdWithoutView implements PreloadableAd {
   /// Creates a [RewardedAd] with an [AdRequest].
   ///
   /// A valid [adUnitId], nonnull [listener], and nonnull request is required.
@@ -1267,8 +1315,8 @@ class RewardedAd extends AdWithoutView {
     required String adUnitId,
     required this.rewardedAdLoadCallback,
     required this.request,
-  })  : adManagerRequest = null,
-        super(adUnitId: adUnitId);
+  }) : adManagerRequest = null,
+       super(adUnitId: adUnitId);
 
   /// Creates a [RewardedAd] with a [AdManagerAdRequest].
   ///
@@ -1277,8 +1325,8 @@ class RewardedAd extends AdWithoutView {
     required String adUnitId,
     required this.rewardedAdLoadCallback,
     required this.adManagerRequest,
-  })  : request = null,
-        super(adUnitId: adUnitId);
+  }) : request = null,
+       super(adUnitId: adUnitId);
 
   /// Targeting information used to fetch an [Ad].
   final AdRequest? request;
@@ -1302,9 +1350,10 @@ class RewardedAd extends AdWithoutView {
     required RewardedAdLoadCallback rewardedAdLoadCallback,
   }) async {
     RewardedAd rewardedAd = RewardedAd._(
-        adUnitId: adUnitId,
-        request: request,
-        rewardedAdLoadCallback: rewardedAdLoadCallback);
+      adUnitId: adUnitId,
+      request: request,
+      rewardedAdLoadCallback: rewardedAdLoadCallback,
+    );
 
     await instanceManager.loadRewardedAd(rewardedAd);
   }
@@ -1316,9 +1365,10 @@ class RewardedAd extends AdWithoutView {
     required RewardedAdLoadCallback rewardedAdLoadCallback,
   }) async {
     RewardedAd rewardedAd = RewardedAd._fromAdManagerRequest(
-        adUnitId: adUnitId,
-        adManagerRequest: adManagerRequest,
-        rewardedAdLoadCallback: rewardedAdLoadCallback);
+      adUnitId: adUnitId,
+      adManagerRequest: adManagerRequest,
+      rewardedAdLoadCallback: rewardedAdLoadCallback,
+    );
 
     await instanceManager.loadRewardedAd(rewardedAd);
   }
@@ -1356,8 +1406,8 @@ class RewardedInterstitialAd extends AdWithoutView {
     required String adUnitId,
     required this.rewardedInterstitialAdLoadCallback,
     required this.request,
-  })  : adManagerRequest = null,
-        super(adUnitId: adUnitId);
+  }) : adManagerRequest = null,
+       super(adUnitId: adUnitId);
 
   /// Creates a [RewardedInterstitialAd] with an [AdManagerAdRequest].
   ///
@@ -1366,8 +1416,8 @@ class RewardedInterstitialAd extends AdWithoutView {
     required String adUnitId,
     required this.rewardedInterstitialAdLoadCallback,
     required this.adManagerRequest,
-  })  : request = null,
-        super(adUnitId: adUnitId);
+  }) : request = null,
+       super(adUnitId: adUnitId);
 
   /// Targeting information used to fetch an [Ad].
   final AdRequest? request;
@@ -1389,12 +1439,13 @@ class RewardedInterstitialAd extends AdWithoutView {
     required String adUnitId,
     required AdRequest request,
     required RewardedInterstitialAdLoadCallback
-        rewardedInterstitialAdLoadCallback,
+    rewardedInterstitialAdLoadCallback,
   }) async {
     RewardedInterstitialAd rewardedInterstitialAd = RewardedInterstitialAd._(
-        adUnitId: adUnitId,
-        request: request,
-        rewardedInterstitialAdLoadCallback: rewardedInterstitialAdLoadCallback);
+      adUnitId: adUnitId,
+      request: request,
+      rewardedInterstitialAdLoadCallback: rewardedInterstitialAdLoadCallback,
+    );
 
     await instanceManager.loadRewardedInterstitialAd(rewardedInterstitialAd);
   }
@@ -1404,14 +1455,15 @@ class RewardedInterstitialAd extends AdWithoutView {
     required String adUnitId,
     required AdManagerAdRequest adManagerRequest,
     required RewardedInterstitialAdLoadCallback
-        rewardedInterstitialAdLoadCallback,
+    rewardedInterstitialAdLoadCallback,
   }) async {
     RewardedInterstitialAd rewardedInterstitialAd =
         RewardedInterstitialAd._fromAdManagerRequest(
-            adUnitId: adUnitId,
-            adManagerRequest: adManagerRequest,
-            rewardedInterstitialAdLoadCallback:
-                rewardedInterstitialAdLoadCallback);
+          adUnitId: adUnitId,
+          adManagerRequest: adManagerRequest,
+          rewardedInterstitialAdLoadCallback:
+              rewardedInterstitialAdLoadCallback,
+        );
 
     await instanceManager.loadRewardedInterstitialAd(rewardedInterstitialAd);
   }
@@ -1475,20 +1527,20 @@ class ServerSideVerificationOptions {
 }
 
 /// A full-screen app open ad for the Google Mobile Ads Plugin.
-class AppOpenAd extends AdWithoutView {
+class AppOpenAd extends AdWithoutView implements PreloadableAd {
   AppOpenAd._({
     required String adUnitId,
     required this.adLoadCallback,
     required this.request,
-  })  : adManagerAdRequest = null,
-        super(adUnitId: adUnitId);
+  }) : adManagerAdRequest = null,
+       super(adUnitId: adUnitId);
 
   AppOpenAd._fromAdManagerRequest({
     required String adUnitId,
     required this.adLoadCallback,
     required this.adManagerAdRequest,
-  })  : request = null,
-        super(adUnitId: adUnitId);
+  }) : request = null,
+       super(adUnitId: adUnitId);
 
   /// The [AdRequest] used to load the ad.
   final AdRequest? request;
@@ -1554,7 +1606,7 @@ enum MediaAspectRatio {
   portrait,
 
   /// Close to square media aspect ratio. This is not a strict 1:1 aspect ratio.
-  square
+  square,
 }
 
 /// Indicates preferred location of AdChoices icon.
@@ -1569,7 +1621,7 @@ enum AdChoicesPlacement {
   bottomRightCorner,
 
   /// Bottom left corner.
-  bottomLeftCorner
+  bottomLeftCorner,
 }
 
 /// Used to configure native ad requests.
@@ -1627,12 +1679,13 @@ class NativeAdOptions {
 
   @override
   int get hashCode => Object.hash(
-      adChoicesPlacement,
-      mediaAspectRatio,
-      videoOptions,
-      requestCustomMuteThisAd,
-      shouldRequestMultipleImages,
-      shouldReturnUrlsForImageAssets);
+    adChoicesPlacement,
+    mediaAspectRatio,
+    videoOptions,
+    requestCustomMuteThisAd,
+    shouldRequestMultipleImages,
+    shouldReturnUrlsForImageAssets,
+  );
 }
 
 /// Options for controlling video playback in supported ad formats.

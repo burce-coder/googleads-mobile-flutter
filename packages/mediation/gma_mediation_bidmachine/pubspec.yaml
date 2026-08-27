@@ -1,0 +1,26 @@
+name: gma_mediation_bidmachine
+description: 'Mediation Adapter that enables sending ad requests to the BidMachine
+  ad network using the google_mobile_ads plugin.'
+version: 1.4.2
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+  flutter: '>=3.38.1'
+dependencies:
+  flutter:
+    sdk: flutter
+  google_mobile_ads: ^9.1.0
+  plugin_platform_interface: ^2.1.8
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  lint: ^2.4.0
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: io.flutter.plugins.googlemobileads.mediation.gma_mediation_bidmachine
+        pluginClass: GmaMediationBidMachinePlugin
+      ios:
+        pluginClass: GmaMediationBidMachinePlugin
+repository: https://github.com/googleads/googleads-mobile-flutter/tree/main/packages/mediation/gma_mediation_bidmachine

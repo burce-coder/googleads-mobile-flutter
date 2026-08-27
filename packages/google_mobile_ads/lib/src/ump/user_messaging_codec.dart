@@ -31,6 +31,7 @@ class UserMessagingCodec extends StandardMessageCodec {
       buffer.putUint8(_valueConsentRequestParameters);
       writeValue(buffer, value.tagForUnderAgeOfConsent);
       writeValue(buffer, value.consentDebugSettings);
+      writeValue(buffer, value.consentSyncId);
     } else if (value is ConsentDebugSettings) {
       buffer.putUint8(_valueConsentDebugSettings);
       writeValue(buffer, value.debugGeography?.index);
@@ -52,21 +53,30 @@ class UserMessagingCodec extends StandardMessageCodec {
     switch (type) {
       case _valueConsentRequestParameters:
         bool? tfuac = readValueOfType(buffer.getUint8(), buffer);
-        ConsentDebugSettings? debugSettings =
-            readValueOfType(buffer.getUint8(), buffer);
+        ConsentDebugSettings? debugSettings = readValueOfType(
+          buffer.getUint8(),
+          buffer,
+        );
+        String? consentSyncId = readValueOfType(buffer.getUint8(), buffer);
         return ConsentRequestParameters(
-            tagForUnderAgeOfConsent: tfuac,
-            consentDebugSettings: debugSettings);
+          tagForUnderAgeOfConsent: tfuac,
+          consentDebugSettings: debugSettings,
+          consentSyncId: consentSyncId,
+        );
       case _valueConsentDebugSettings:
         int? debugGeographyInt = readValueOfType(buffer.getUint8(), buffer);
         DebugGeography? debugGeography;
         if (debugGeographyInt != null) {
           debugGeography = DebugGeography.values[debugGeographyInt];
         }
-        List<String>? testIds =
-            readValueOfType(buffer.getUint8(), buffer)?.cast<String>();
+        List<String>? testIds = readValueOfType(
+          buffer.getUint8(),
+          buffer,
+        )?.cast<String>();
         return ConsentDebugSettings(
-            debugGeography: debugGeography, testIdentifiers: testIds);
+          debugGeography: debugGeography,
+          testIdentifiers: testIds,
+        );
       case _valueConsentForm:
         final int hashCode = readValueOfType(buffer.getUint8(), buffer);
         return ConsentFormImpl(hashCode);

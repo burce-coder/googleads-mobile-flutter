@@ -17,8 +17,11 @@ import 'package:flutter/foundation.dart';
 /// Parameters sent on updating user consent info.
 class ConsentRequestParameters {
   /// Construct a [ConsentRequestParameters].
-  ConsentRequestParameters(
-      {this.tagForUnderAgeOfConsent, this.consentDebugSettings});
+  ConsentRequestParameters({
+    this.tagForUnderAgeOfConsent,
+    this.consentDebugSettings,
+    this.consentSyncId,
+  });
 
   /// Tag for underage of consent.
   ///
@@ -28,16 +31,20 @@ class ConsentRequestParameters {
   /// Debug settings to hardcode in test requests.
   ConsentDebugSettings? consentDebugSettings;
 
+  /// An identifier used to sync consent state across different screens/applications.
+  String? consentSyncId;
+
   @override
   bool operator ==(Object other) {
     return other is ConsentRequestParameters &&
         tagForUnderAgeOfConsent == other.tagForUnderAgeOfConsent &&
-        consentDebugSettings == other.consentDebugSettings;
+        consentDebugSettings == other.consentDebugSettings &&
+        consentSyncId == other.consentSyncId;
   }
 
   @override
   int get hashCode =>
-      Object.hash(tagForUnderAgeOfConsent, consentDebugSettings);
+      Object.hash(tagForUnderAgeOfConsent, consentDebugSettings, consentSyncId);
 }
 
 /// Debug settings to hardcode in test requests.
@@ -80,5 +87,5 @@ enum DebugGeography {
   debugGeographyRegulatedUsState,
 
   /// Geography appears as in a region with no regulation in force.
-  debugGeographyOther
+  debugGeographyOther,
 }

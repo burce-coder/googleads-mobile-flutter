@@ -16,7 +16,7 @@
 #include <UserMessagingPlatform/UserMessagingPlatform.h>
 #import <XCTest/XCTest.h>
 
-#import "FLTUserMessagingPlatformReaderWriter.h"
+#import "google_mobile_ads/FLTUserMessagingPlatformReaderWriter.h"
 
 @interface FLTUserMessagingPlatformReaderWriterTest : XCTestCase
 @end
@@ -55,6 +55,15 @@
                  requestParameters.debugSettings.geography);
   XCTAssertEqual(decoded.debugSettings.testDeviceIdentifiers,
                  requestParameters.debugSettings.testDeviceIdentifiers);
+}
+
+- (void)testRequestParams_withConsentSyncID {
+  UMPRequestParameters *requestParameters = [[UMPRequestParameters alloc] init];
+  requestParameters.consentSyncID = @"syncId123";
+  NSData *encodedMessage = [messageCodec encode:requestParameters];
+
+  UMPRequestParameters *decoded = [messageCodec decode:encodedMessage];
+  XCTAssertEqualObjects(decoded.consentSyncID, requestParameters.consentSyncID);
 }
 
 - (void)testConsentDebugSettings_default {
