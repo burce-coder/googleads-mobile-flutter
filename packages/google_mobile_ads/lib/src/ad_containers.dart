@@ -1154,6 +1154,61 @@ class NativeAd extends AdWithView {
 /// An abstract interface for fullscreen ads that support preloading (excluding [RewardedInterstitialAd]).
 abstract class PreloadableAd implements AdWithoutView {}
 
+/// A native ad whose UI can be configured after the ad finishes loading.
+///
+/// This API is supported on Android when the Legacy Google Mobile Ads SDK is
+/// in use. It is not supported when building with `USE_NEXT_GEN_SDK=true`.
+class NativeAdEx extends AdWithView {
+  /// Creates a [NativeAdEx].
+  NativeAdEx({
+    required String adUnitId,
+    required this.listener,
+    required this.request,
+    this.nativeAdOptions,
+  }) : adManagerRequest = null,
+       assert(request != null),
+       super(adUnitId: adUnitId, listener: listener);
+
+  /// Creates a [NativeAdEx] with an Ad Manager request.
+  NativeAdEx.fromAdManagerRequest({
+    required String adUnitId,
+    required this.listener,
+    required this.adManagerRequest,
+    this.nativeAdOptions,
+  }) : request = null,
+       assert(adManagerRequest != null),
+       super(adUnitId: adUnitId, listener: listener);
+
+  /// A listener for receiving events in the ad lifecycle.
+  @override
+  final NativeAdListener listener;
+
+  /// Targeting information used to fetch an [Ad].
+  final AdRequest? request;
+
+  /// Targeting information used to fetch an [Ad] with Ad Manager.
+  final AdManagerAdRequest? adManagerRequest;
+
+  /// Options to configure the native ad request.
+  final NativeAdOptions? nativeAdOptions;
+
+  @override
+  Future<void> load() async {
+    await instanceManager.loadNativeAdEx(this);
+  }
+
+  /// Configures the native ad UI after a successful [load].
+  Future<void> setNativeAdUI({
+    String? factoryId,
+    Map<String, Object>? customOptions,
+    NativeTemplateStyle? nativeTemplateStyle,
+  }) async {
+    assert(nativeTemplateStyle != null || factoryId != null);
+    return instanceManager.setNativeAdUI(
+        this, factoryId, customOptions, nativeTemplateStyle);
+  }
+}
+
 /// A full-screen interstitial ad for the Google Mobile Ads Plugin.
 class InterstitialAd extends AdWithoutView implements PreloadableAd {
   /// Creates an [InterstitialAd].

@@ -18,6 +18,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:google_mobile_ads_example/native_ex_template_example.dart';
 import 'dart:developer';
 
 import 'anchored_adaptive_example.dart';
@@ -64,6 +65,7 @@ class _MyAppState extends State<MyApp> {
   static const webviewExampleButtonText = 'Register WebView';
   static const adPreloaderButtonText = 'Ad Preloader';
   static const adInspectorButtonText = 'Ad Inspector';
+  static const nativeExTemplateButtonText = 'NativeEx template';
 
   InterstitialAd? _interstitialAd;
   int _numInterstitialLoadAttempts = 0;
@@ -311,6 +313,14 @@ class _MyAppState extends State<MyApp> {
                           ),
                         );
                         break;
+                      case nativeExTemplateButtonText:
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => NativeExTemplateExample(),
+                          ),
+                        );
+                        break;
                       case webviewExampleButtonText:
                         Navigator.push(
                           context,
@@ -376,6 +386,10 @@ class _MyAppState extends State<MyApp> {
                         PopupMenuItem<String>(
                           value: nativeTemplateButtonText,
                           child: Text(nativeTemplateButtonText),
+                        ),
+                        PopupMenuItem<String>(
+                          value: nativeExTemplateButtonText,
+                          child: Text(nativeExTemplateButtonText),
                         ),
                         PopupMenuItem<String>(
                           value: webviewExampleButtonText,

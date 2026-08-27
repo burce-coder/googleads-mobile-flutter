@@ -54,6 +54,8 @@ void main() {
               case 'setImmersiveMode':
               case 'loadBannerAd':
               case 'loadNativeAd':
+              case 'loadNativeAdEx':
+              case 'setNativeAdUI':
               case 'showAdWithoutView':
               case 'disposeAd':
               case 'loadRewardedAd':
@@ -335,6 +337,44 @@ void main() {
       ]);
 
       expect(instanceManager.adFor(0), isNotNull);
+    });
+
+    test('loads NativeAdEx and configures its UI after loading', () async {
+      final NativeAdEx native = NativeAdEx(
+        adUnitId: 'test-ad-unit',
+        listener: NativeAdListener(),
+        request: AdRequest(),
+      );
+      final NativeTemplateStyle nativeTemplateStyle = NativeTemplateStyle(
+        templateType: TemplateType.medium,
+      );
+
+      await native.load();
+      await native.setNativeAdUI(nativeTemplateStyle: nativeTemplateStyle);
+
+      expect(log, <Matcher>[
+        isMethodCall(
+          'loadNativeAdEx',
+          arguments: <String, dynamic>{
+            'adId': 0,
+            'adUnitId': 'test-ad-unit',
+            'request': native.request,
+            'adManagerRequest': null,
+            'nativeAdOptions': null,
+          },
+        ),
+        isMethodCall(
+          'setNativeAdUI',
+          arguments: <String, dynamic>{
+            'adId': 0,
+            'factoryId': null,
+            'customOptions': null,
+            'nativeTemplateStyle': nativeTemplateStyle,
+          },
+        ),
+      ]);
+
+      expect(instanceManager.adFor(0), same(native));
     });
 
     testWidgets('build ad widget iOS', (WidgetTester tester) async {

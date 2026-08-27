@@ -24,6 +24,8 @@ import com.google.android.gms.ads.ResponseInfo;
 import io.flutter.plugin.common.MethodChannel;
 import io.flutter.plugins.googlemobileads.FlutterAd.FlutterAdError;
 import io.flutter.plugins.googlemobileads.FlutterAd.FlutterResponseInfo;
+import io.flutter.plugins.googlemobileads.nativetemplates.FlutterNativeTemplateStyle;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -228,6 +230,20 @@ class AdInstanceManager {
     }
 
     ad.show();
+    return true;
+  }
+
+  boolean setNativeAdUI(
+      int id,
+      @NonNull NativeAdFactory adFactory,
+      @Nullable Map<String, Object> customOptions,
+      @Nullable FlutterNativeTemplateStyle nativeTemplateStyle) {
+    final FlutterAd ad = adForId(id);
+    if (!(ad instanceof FlutterNativeAdEx)) {
+      return false;
+    }
+
+    ((FlutterNativeAdEx) ad).setNativeAdUI(adFactory, customOptions, nativeTemplateStyle);
     return true;
   }
 

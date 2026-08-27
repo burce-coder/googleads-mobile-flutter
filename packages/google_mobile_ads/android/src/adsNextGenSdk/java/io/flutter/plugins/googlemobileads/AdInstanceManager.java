@@ -26,6 +26,7 @@ import com.google.android.libraries.ads.mobile.sdk.common.PrecisionType;
 import io.flutter.plugin.common.MethodChannel;
 import io.flutter.plugins.googlemobileads.FlutterAd.FlutterAdError;
 import io.flutter.plugins.googlemobileads.FlutterAd.FlutterResponseInfo;
+import io.flutter.plugins.googlemobileads.nativetemplates.FlutterNativeTemplateStyle;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -256,6 +257,14 @@ class AdInstanceManager {
 
     ad.show();
     return true;
+  }
+
+  boolean setNativeAdUI(
+      int id,
+      @NonNull NativeAdFactory adFactory,
+      @Nullable Map<String, Object> customOptions,
+      @Nullable FlutterNativeTemplateStyle nativeTemplateStyle) {
+    return false;
   }
 
   /** Invoke the method channel using the UI thread. Otherwise the message gets silently dropped. */
